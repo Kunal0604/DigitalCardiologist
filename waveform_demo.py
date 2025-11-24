@@ -58,7 +58,7 @@ def update(frame):
     # Update buffers
     if output.arterial_waveform_time:
         # Shift time to be continuous
-        t_start = output.time * 60.0  # Convert min to sec
+        t_start = (output.time * 60.0) - 1.0  # Convert min to sec and align to start of step
         
         # Arterial (125 Hz)
         t_art = np.array(output.arterial_waveform_time) + t_start
@@ -87,6 +87,7 @@ def update(frame):
             f"HR: {output.hr:.0f} bpm\n"
             f"CO: {output.co:.1f} L/min"
         )
+
     
     return line_art, line_ecg, info_text
 

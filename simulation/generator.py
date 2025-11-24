@@ -9,6 +9,7 @@ from .patient import PatientState, PatientProfiler
 from .physiology import calculate_map, calculate_pulse_pressure, calculate_stroke_volume, decompose_pressure
 from .interventions import InterventionEngine, PhysiologicalMultipliers
 from .renal import calculate_urine_output
+from .variability import VariabilityEngine
 
 @dataclass
 class SimulationState:
@@ -70,6 +71,7 @@ def create_simulation_generator(
     )
     
     intervention_engine = InterventionEngine()
+    variability_engine = VariabilityEngine()
     
     # Start with baseline inputs to produce first output
     inputs = {}
@@ -83,13 +85,20 @@ def create_simulation_generator(
         
         # 2. Update physiological parameters
         # HR
-        state.current_hr = patient.base_hr * multipliers.hr_factor
+        # Apply variability
+        variability = variability_engine.get_variability(dt)
+        
+        state.current_hr = (patient.base_hr * multipliers.hr_factor) + variability.hr_offset
         
         # SVR (affected by vasodilation/constriction)
         # Resistance scales as 1/r^4, so if radius_factor = 0.8 (constriction), R increases
         # R_new = R_base / (radius_factor^4)
         radius_factor = multipliers.vasodilation_factor
         svr_multiplier = 1.0 / (radius_factor ** 4)
+        
+        # Apply variability to SVR
+        svr_multiplier *= variability.svr_multiplier
+        
         state.current_svr = patient.base_svr * svr_multiplier
         
         # Contractility
@@ -170,7 +179,7 @@ def create_simulation_generator(
         
         # 8. Create and yield output
         output = SimulationOutput(
-            time=round(state.time, 2),
+            time=state.time,
             hr=round(state.current_hr, 1),
             sbp=round(sbp, 1),
             dbp=round(dbp, 1),
