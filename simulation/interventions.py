@@ -30,7 +30,7 @@ class InterventionEngine:
             "norepinephrine": {
                 "type": "vasopressor",
                 "alpha_effect": 0.2,  # Constriction (reduces radius factor -> increases resistance)
-                "beta_effect": 0.1    # Inotropy (increases contractility)
+                "beta_effect": 0.25    # Inotropy (INCREASED from 0.1 to compensate for increased afterload)
             },
             "dobutamine": {
                 "type": "inotrope",

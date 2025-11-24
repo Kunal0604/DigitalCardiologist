@@ -28,11 +28,23 @@ def calculate_map(co: float, svr: float, cvp: float = 0.0) -> float:
 def calculate_pulse_pressure(stroke_volume: float, compliance: float) -> float:
     """
     Calculates Pulse Pressure (mmHg).
-    PP = SV / Compliance
+    PP = SV / (Arterial_Compliance_Constant * Compliance_Factor)
+    
+    Args:
+        stroke_volume: Stroke volume in mL (typically 60-80)
+        compliance: Relative compliance factor (0.5-1.5, where 1.0 is normal)
+    
+    Returns:
+        Pulse pressure in mmHg (typically 30-50)
     """
+    from . import parameters
+    
     if compliance <= 0:
-        return 0.0
-    return stroke_volume / compliance
+        compliance = 0.1  # Prevent division by zero
+    
+    # Use scaling constant to convert SV (mL) to PP (mmHg)
+    pp = stroke_volume / (parameters.ARTERIAL_COMPLIANCE_ML_PER_MMHG * compliance)
+    return pp
 
 def calculate_stroke_volume(preload: float, contractility: float, afterload: float) -> float:
     """

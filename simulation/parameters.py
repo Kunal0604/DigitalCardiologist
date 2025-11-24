@@ -30,3 +30,9 @@ def calculate_blood_volume(height_cm: float, weight_kg: float, gender: str) -> f
 AGE_SVR_FACTOR = 0.01  # Increase in SVR per year over 20 (approx)
 HTN_SVR_FACTOR = 1.3   # 30% higher SVR for history of hypertension
 HTN_COMPLIANCE_FACTOR = 0.7 # Reduced arterial compliance
+
+# Arterial Compliance Constant for Pulse Pressure Calculation
+# This converts stroke volume (mL) to pulse pressure (mmHg)
+# PP = SV / (ARTERIAL_COMPLIANCE_CONSTANT * compliance_factor)
+# Typical: SV=70mL, compliance=1.0 → PP = 70/1.8 = 39 mmHg
+ARTERIAL_COMPLIANCE_ML_PER_MMHG = 1.8

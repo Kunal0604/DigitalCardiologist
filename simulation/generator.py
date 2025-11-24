@@ -100,8 +100,10 @@ def create_simulation_generator(
         volume_factor = min(volume_factor, 1.3)  # Cap at 130%
         
         # - Contractility: Direct multiplier
-        # - Afterload: Higher resistance = lower SV
-        afterload_factor = patient.base_svr / state.current_svr
+        # - Afterload: Higher resistance = lower SV (DAMPENED with sqrt)
+        # Using sqrt to prevent over-correction: if SVR doubles, SV drops by ~29% (not 50%)
+        import math
+        afterload_factor = math.sqrt(patient.base_svr / state.current_svr)
         afterload_factor = max(0.5, min(afterload_factor, 1.5))  # Clamp
         
         sv = base_sv * volume_factor * state.current_contractility * afterload_factor
