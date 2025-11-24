@@ -4,7 +4,7 @@ Integrates all modules into a unified generator function.
 """
 
 from dataclasses import dataclass
-from typing import Dict, Generator
+from typing import Dict, Generator, List, Optional
 from .patient import PatientState, PatientProfiler
 from .physiology import calculate_map, calculate_pulse_pressure, calculate_stroke_volume, decompose_pressure
 from .interventions import InterventionEngine, PhysiologicalMultipliers
@@ -30,6 +30,12 @@ class SimulationOutput:
     co: float  # L/min
     urine_output: float  # mL (cumulative or per step)
     blood_volume: float  # L
+    
+    # Optional Waveform Data
+    arterial_waveform_time: Optional[List[float]] = None
+    arterial_waveform_pressure: Optional[List[float]] = None
+    ecg_waveform_time: Optional[List[float]] = None
+    ecg_waveform_voltage: Optional[List[float]] = None
 
 def create_simulation_generator(
     patient: PatientState,
@@ -49,7 +55,8 @@ def create_simulation_generator(
         Dict with dynamic modifiers:
         {
             'drugs': {'norepinephrine': 0.5, ...},
-            'interventions': {'fluids': 100}  # mL/min
+            'interventions': {'fluids': 100},  # mL/min
+            'get_waveforms': True  # Request waveform data
         }
     """
     
@@ -136,7 +143,32 @@ def create_simulation_generator(
         # 6. Advance time
         state.time += dt
         
-        # 7. Create and yield output
+        # 7. Generate waveforms if requested
+        waveform_data = {}
+        if inputs.get('get_waveforms', False):
+            from .waveforms import generate_arterial_waveform, generate_ecg_waveform
+            
+            # Generate 1 second of waveforms
+            duration = 1.0
+            
+            # Arterial
+            t_art, p_art = generate_arterial_waveform(
+                sbp=sbp, dbp=dbp, hr=state.current_hr, duration=duration
+            )
+            
+            # ECG
+            t_ecg, v_ecg = generate_ecg_waveform(
+                hr=state.current_hr, duration=duration
+            )
+            
+            waveform_data = {
+                'arterial_waveform_time': t_art.tolist(),
+                'arterial_waveform_pressure': p_art.tolist(),
+                'ecg_waveform_time': t_ecg.tolist(),
+                'ecg_waveform_voltage': v_ecg.tolist()
+            }
+        
+        # 8. Create and yield output
         output = SimulationOutput(
             time=round(state.time, 2),
             hr=round(state.current_hr, 1),
@@ -145,11 +177,11 @@ def create_simulation_generator(
             map=round(map_val, 1),
             co=round(co, 2),
             urine_output=round(urine_ml, 2),
-            blood_volume=round(state.blood_volume, 2)
+            blood_volume=round(state.blood_volume, 2),
+            **waveform_data
         )
         
         # Receive next inputs (or None if first call)
         inputs = yield output
         if inputs is None:
             inputs = {}
-
