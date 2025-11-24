@@ -17,7 +17,7 @@ def demo_septic_shock():
         history_high_bp=False, history_heart_disease=False
     )
     
-    sim = create_simulation_generator(patient, dt=0.05)
+    sim = create_simulation_generator(patient, dt=2)
     
     print(f"\nPatient: 65F, {patient.blood_volume}L blood volume, baseline MAP {patient.base_map} mmHg\n")
     
