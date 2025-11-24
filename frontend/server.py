@@ -44,6 +44,8 @@ def simulation_loop():
             
         try:
             # Send current interventions to generator and get output
+            # Request waveforms for visualization
+            simulation_state['current_interventions']['get_waveforms'] = True
             output = simulation_state['generator'].send(simulation_state['current_interventions'])
             
             # Prepare data for frontend
@@ -56,7 +58,12 @@ def simulation_loop():
                 'co': output.co,
                 'urine_output': output.urine_output,
                 'blood_volume': output.blood_volume,
-                'interventions': simulation_state['current_interventions']
+                'interventions': simulation_state['current_interventions'],
+                # Waveform Data
+                'ecg_time': output.ecg_waveform_time,
+                'ecg_voltage': output.ecg_waveform_voltage,
+                'art_time': output.arterial_waveform_time,
+                'art_pressure': output.arterial_waveform_pressure
             }
             
             # Emit to all connected clients

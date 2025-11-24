@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,7 +11,7 @@
             padding: 0;
             box-sizing: border-box;
         }
-        
+
         body {
             font-family: 'Arial', sans-serif;
             background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 100%);
@@ -18,19 +19,19 @@
             min-height: 100vh;
             padding: 20px;
         }
-        
+
         .container {
             max-width: 1200px;
             margin: 0 auto;
         }
-        
+
         h1 {
             text-align: center;
             margin-bottom: 30px;
             font-size: 2rem;
             color: #00d4ff;
         }
-        
+
         .status-card {
             background: rgba(20, 27, 61, 0.8);
             backdrop-filter: blur(10px);
@@ -39,7 +40,7 @@
             padding: 20px;
             margin-bottom: 20px;
         }
-        
+
         .status-indicator {
             display: inline-block;
             width: 12px;
@@ -47,17 +48,17 @@
             border-radius: 50%;
             margin-right: 8px;
         }
-        
+
         .status-indicator.connected {
             background: #00ff88;
             box-shadow: 0 0 10px #00ff88;
         }
-        
+
         .status-indicator.disconnected {
             background: #ff4466;
             box-shadow: 0 0 10px #ff4466;
         }
-        
+
         .button {
             background: linear-gradient(135deg, #00d4ff 0%, #0099cc 100%);
             color: white;
@@ -69,19 +70,19 @@
             transition: transform 0.3s ease;
             margin: 5px;
         }
-        
+
         .button:hover {
             transform: translateY(-2px);
         }
-        
+
         .button:active {
             transform: translateY(0);
         }
-        
+
         .button.danger {
             background: linear-gradient(135deg, #ff4466 0%, #cc3355 100%);
         }
-        
+
         .data-display {
             background: rgba(0, 0, 0, 0.3);
             padding: 15px;
@@ -92,14 +93,14 @@
             max-height: 400px;
             overflow-y: auto;
         }
-        
+
         .vitals-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
             gap: 15px;
             margin-top: 20px;
         }
-        
+
         .vital-card {
             background: rgba(0, 212, 255, 0.1);
             border: 1px solid rgba(0, 212, 255, 0.3);
@@ -107,29 +108,30 @@
             padding: 15px;
             text-align: center;
         }
-        
+
         .vital-label {
             font-size: 0.85rem;
             color: #b0b8d4;
             margin-bottom: 5px;
         }
-        
+
         .vital-value {
             font-size: 1.5rem;
             font-weight: bold;
             color: #00d4ff;
         }
-        
+
         .vital-unit {
             font-size: 0.75rem;
             color: #888;
         }
     </style>
 </head>
+
 <body>
     <div class="container">
         <h1>🫀 Cardiovascular Simulation - WebSocket Test</h1>
-        
+
         <div class="status-card">
             <h3>Connection Status</h3>
             <p>
@@ -137,7 +139,7 @@
                 <span id="statusText">Disconnected</span>
             </p>
         </div>
-        
+
         <div class="status-card">
             <h3>Controls</h3>
             <button class="button" onclick="startSimulation()">🚀 Start Simulation</button>
@@ -145,7 +147,19 @@
             <button class="button" onclick="resumeSimulation()">▶️ Resume</button>
             <button class="button danger" onclick="stopSimulation()">🛑 Stop</button>
         </div>
-        
+
+        <div class="status-card">
+            <h3>Real-time Waveforms</h3>
+            <div style="background: #000; padding: 10px; border-radius: 8px; margin-bottom: 10px;">
+                <div style="color: #00ff00; font-size: 0.8rem; margin-bottom: 5px;">ECG (Lead II)</div>
+                <canvas id="ecgCanvas" width="800" height="150" style="width: 100%; height: 150px;"></canvas>
+            </div>
+            <div style="background: #000; padding: 10px; border-radius: 8px;">
+                <div style="color: #ff0000; font-size: 0.8rem; margin-bottom: 5px;">Arterial Pressure (mmHg)</div>
+                <canvas id="bpCanvas" width="800" height="150" style="width: 100%; height: 150px;"></canvas>
+            </div>
+        </div>
+
         <div class="status-card">
             <h3>Current Vitals</h3>
             <div class="vitals-grid">
@@ -181,24 +195,24 @@
                 </div>
             </div>
         </div>
-        
+
         <div class="status-card">
             <h3>Event Log</h3>
             <div class="data-display" id="eventLog"></div>
         </div>
     </div>
-    
+
     <!-- Socket.IO Client Library -->
     <script src="https://cdn.socket.io/4.6.0/socket.io.min.js"></script>
-    
+
     <script>
         // Initialize Socket.IO connection
         const socket = io('http://localhost:5000');
-        
+
         const statusIndicator = document.getElementById('statusIndicator');
         const statusText = document.getElementById('statusText');
         const eventLog = document.getElementById('eventLog');
-        
+
         function logEvent(message, type = 'info') {
             const timestamp = new Date().toLocaleTimeString();
             const colorMap = {
@@ -210,7 +224,7 @@
             const color = colorMap[type] || '#ffffff';
             eventLog.innerHTML = `<div style="color: ${color}; margin-bottom: 5px;">[${timestamp}] ${message}</div>` + eventLog.innerHTML;
         }
-        
+
         // Connection events
         socket.on('connect', () => {
             console.log('✅ Connected to server');
@@ -218,29 +232,29 @@
             statusText.textContent = 'Connected';
             logEvent('Connected to WebSocket server', 'success');
         });
-        
+
         socket.on('disconnect', () => {
             console.log('❌ Disconnected from server');
             statusIndicator.className = 'status-indicator disconnected';
             statusText.textContent = 'Disconnected';
             logEvent('Disconnected from server', 'error');
         });
-        
+
         socket.on('connection_response', (data) => {
             console.log('Connection response:', data);
             logEvent(`Server response: ${JSON.stringify(data)}`, 'info');
         });
-        
+
         // Simulation events
         socket.on('simulation_started', (data) => {
             console.log('🚀 Simulation started:', data);
             logEvent('Simulation started successfully', 'success');
             logEvent(`Patient: ${data.patient.age}y ${data.patient.gender}, ${data.patient.weight}kg`, 'info');
         });
-        
+
         socket.on('vital_update', (data) => {
-            console.log('📊 Vital update:', data);
-            
+            // console.log('📊 Vital update:', data);
+
             // Update vital displays
             document.getElementById('hr').textContent = data.hr.toFixed(1);
             document.getElementById('bp').textContent = `${data.sbp.toFixed(0)}/${data.dbp.toFixed(0)}`;
@@ -248,30 +262,38 @@
             document.getElementById('co').textContent = data.co.toFixed(2);
             document.getElementById('bloodVolume').textContent = data.blood_volume.toFixed(2);
             document.getElementById('urineOutput').textContent = data.urine_output.toFixed(2);
-            
+
+            // Update waveforms
+            if (data.ecg_voltage && data.ecg_voltage.length > 0) {
+                if (window.ecgRenderer) window.ecgRenderer.addData(data.ecg_voltage);
+            }
+            if (data.art_pressure && data.art_pressure.length > 0) {
+                if (window.bpRenderer) window.bpRenderer.addData(data.art_pressure);
+            }
+
             // Log every 10 seconds
             if (data.time % 10 === 0) {
                 logEvent(`T=${data.time}min: BP=${data.sbp.toFixed(0)}/${data.dbp.toFixed(0)}, HR=${data.hr.toFixed(0)}`, 'info');
             }
         });
-        
+
         socket.on('simulation_paused', (data) => {
             logEvent('Simulation paused', 'warning');
         });
-        
+
         socket.on('simulation_resumed', (data) => {
             logEvent('Simulation resumed', 'success');
         });
-        
+
         socket.on('simulation_stopped', (data) => {
             logEvent('Simulation stopped', 'warning');
         });
-        
+
         socket.on('error', (data) => {
             console.error('❌ Error:', data);
             logEvent(`Error: ${data.message}`, 'error');
         });
-        
+
         // Control functions
         function startSimulation() {
             const patientData = {
@@ -282,26 +304,99 @@
                 history_high_bp: true,
                 history_heart_disease: false
             };
-            
+
             logEvent('Starting simulation...', 'info');
             socket.emit('start_simulation', patientData);
         }
-        
+
         function pauseSimulation() {
             socket.emit('pause_simulation');
         }
-        
+
         function resumeSimulation() {
             socket.emit('resume_simulation');
         }
-        
+
         function stopSimulation() {
             socket.emit('stop_simulation');
         }
-        
+
+        // Waveform Rendering Logic
+        class WaveformRenderer {
+            constructor(canvasId, color, maxPoints = 1000) {
+                this.canvas = document.getElementById(canvasId);
+                this.ctx = this.canvas.getContext('2d');
+                this.color = color;
+                this.data = [];
+                this.maxPoints = maxPoints;
+
+                // Handle high DPI displays
+                const dpr = window.devicePixelRatio || 1;
+                const rect = this.canvas.getBoundingClientRect();
+                this.canvas.width = rect.width * dpr;
+                this.canvas.height = rect.height * dpr;
+                this.ctx.scale(dpr, dpr);
+                this.width = rect.width;
+                this.height = rect.height;
+
+                this.draw();
+            }
+
+            addData(newData) {
+                // newData is an array of values
+                this.data.push(...newData);
+                if (this.data.length > this.maxPoints) {
+                    this.data = this.data.slice(this.data.length - this.maxPoints);
+                }
+                this.draw();
+            }
+
+            draw() {
+                this.ctx.clearRect(0, 0, this.width, this.height);
+
+                if (this.data.length < 2) return;
+
+                this.ctx.beginPath();
+                this.ctx.strokeStyle = this.color;
+                this.ctx.lineWidth = 2;
+
+                // Auto-scale Y axis
+                let min = Math.min(...this.data);
+                let max = Math.max(...this.data);
+                let range = max - min;
+                if (range === 0) range = 1;
+
+                // Add some padding
+                min -= range * 0.1;
+                max += range * 0.1;
+                range = max - min;
+
+                const stepX = this.width / this.maxPoints;
+
+                this.data.forEach((val, index) => {
+                    const x = index * stepX;
+                    // Invert Y because canvas 0 is top
+                    const y = this.height - ((val - min) / range) * this.height;
+
+                    if (index === 0) {
+                        this.ctx.moveTo(x, y);
+                    } else {
+                        this.ctx.lineTo(x, y);
+                    }
+                });
+
+                this.ctx.stroke();
+            }
+        }
+
+        // Initialize Renderers
+        window.ecgRenderer = new WaveformRenderer('ecgCanvas', '#00ff00', 500);
+        window.bpRenderer = new WaveformRenderer('bpCanvas', '#ff0000', 500);
+
         // Log initial state
         logEvent('WebSocket client initialized', 'info');
         logEvent('Click "Start Simulation" to begin', 'info');
     </script>
 </body>
+
 </html>
