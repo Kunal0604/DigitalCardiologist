@@ -17,14 +17,14 @@ def demo_septic_shock():
         history_high_bp=False, history_heart_disease=False
     )
     
-    sim = create_simulation_generator(patient, dt=1.0)
+    sim = create_simulation_generator(patient, dt=0.05)
     
     print(f"\nPatient: 65F, {patient.blood_volume}L blood volume, baseline MAP {patient.base_map} mmHg\n")
     
     # Phase 1: Septic shock (simulated with vasodilator)
     print("Phase 1: Presentation (severe vasodilation)")
     print("-" * 60)
-    for i in range(3):
+    for i in range(60):
         output = sim.send({'drugs': {'nitroglycerin': 0.8}}) if i > 0 else next(sim)
         print(f"  T={output.time:3.0f}min | BP: {output.sbp:5.1f}/{output.dbp:4.1f} mmHg | "
               f"MAP: {output.map:5.1f} | HR: {output.hr:4.1f} | CO: {output.co:4.2f} L/min")
@@ -32,7 +32,7 @@ def demo_septic_shock():
     # Phase 2: Fluid resuscitation
     print("\nPhase 2: Aggressive fluid resuscitation (2L over 10 min)")
     print("-" * 60)
-    for i in range(10):
+    for i in range(60):
         output = sim.send({
             'drugs': {'nitroglycerin': 0.8},
             'interventions': {'fluids': 200}  # 200 mL/min = 2L in 10 min
@@ -44,7 +44,7 @@ def demo_septic_shock():
     # Phase 3: Add vasopressor
     print("\nPhase 3: Adding norepinephrine (vasopressor)")
     print("-" * 60)
-    for i in range(10):
+    for i in range(60):
         output = sim.send({
             'drugs': {'nitroglycerin': 0.8, 'norepinephrine': 0.6}
         })
