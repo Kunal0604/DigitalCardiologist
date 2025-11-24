@@ -1,5 +1,400 @@
 # Frontend Development Plan for Cardiovascular Simulation Dashboard
 
+---
+
+## 🔷 MODULAR DEVELOPMENT BREAKDOWN
+
+The frontend will be divided into **5 independent modules** that can be developed separately and then integrated:
+
+### **Module 1: Backend WebSocket Server** 🔌
+**Purpose**: Stream simulation data to frontend via WebSocket  
+**Location**: `frontend/server.py`  
+**Dependencies**: Existing simulation code (read-only)  
+**Deliverable**: Working Flask + SocketIO server that streams vital signs
+
+**Key Components**:
+- Flask application setup
+- SocketIO configuration
+- Simulation generator wrapper
+- Event handlers (connect, start, pause, update_interventions)
+- Background thread for simulation loop
+- Data serialization and emission
+
+**Can be tested independently**: Yes, using Socket.IO test client or Postman
+
+---
+
+### **Module 2: Chart Visualization Engine** 📊
+**Purpose**: Real-time, continuously updating line charts  
+**Location**: `frontend/static/js/charts.js`  
+**Dependencies**: Chart.js library (CDN)  
+**Deliverable**: 6 independent, smoothly animating charts
+
+**Key Components**:
+- Chart.js configuration factory
+- Rolling window data management (keep last N points)
+- Chart update function with animations
+- Color-coded zones (normal/warning/critical)
+- Responsive chart resizing
+- Individual chart instances:
+  1. Blood Pressure Chart (SBP + DBP)
+  2. Heart Rate Chart
+  3. MAP Chart
+  4. Cardiac Output Chart
+  5. Blood Volume Chart
+  6. Urine Output Chart
+
+**Can be tested independently**: Yes, with mock data array
+
+---
+
+### **Module 3: WebSocket Client Handler** 🌐
+**Purpose**: Communicate with backend server  
+**Location**: `frontend/static/js/websocket.js`  
+**Dependencies**: Socket.IO client library (CDN)  
+**Deliverable**: Robust real-time communication layer
+
+**Key Components**:
+- Socket.IO client initialization
+- Connection management (connect, disconnect, reconnect)
+- Event listeners (`vital_update`, `simulation_started`, errors)
+- Event emitters (`start_simulation`, `update_interventions`, `pause`, `reset`)
+- Connection status indicator
+- Error handling and user notifications
+
+**Can be tested independently**: Yes, with Module 1 server running
+
+---
+
+### **Module 4: Intervention Control Panel** 🎛️
+**Purpose**: User interface for drug and fluid administration  
+**Location**: `frontend/static/js/controls.js` + HTML section  
+**Dependencies**: None (pure JavaScript)  
+**Deliverable**: Interactive sliders with real-time feedback
+
+**Key Components**:
+- Drug sliders (3):
+  - Norepinephrine (0.0 - 1.0)
+  - Dobutamine (0.0 - 1.0)
+  - Nitroglycerin (0.0 - 1.0)
+- Fluid rate slider (0 - 1000 mL/min)
+- Input validation
+- Debounced value change handler (300ms)
+- Visual feedback for active interventions
+- Reset button
+
+**Can be tested independently**: Yes, with console.log outputs
+
+---
+
+### **Module 5: UI/UX Design System** 🎨
+**Purpose**: Consistent, modern visual design  
+**Location**: `frontend/static/css/styles.css` + `frontend/templates/index.html`  
+**Dependencies**: Google Fonts (Inter), Font Awesome (optional)  
+**Deliverable**: Complete HTML structure and CSS styling
+
+**Key Components**:
+
+**HTML Structure**:
+- Header with status and controls
+- Patient profile card
+- Charts grid (2-column responsive)
+- Intervention control panel
+- Statistics summary
+- Footer
+
+**CSS Features**:
+- Color palette and CSS variables
+- Glassmorphism card styles
+- Dark theme
+- Responsive grid layout
+- Button styles and hover effects
+- Slider customization
+- Micro-animations (transitions, transforms)
+- Mobile breakpoints
+
+**Can be tested independently**: Yes, with static HTML content
+
+---
+
+## 📦 Module Integration Map
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    Module 5: UI/UX                          │
+│                  (HTML Structure + CSS)                     │
+└────────────┬────────────────────────────────────────────────┘
+             │ Contains placeholders for charts & controls
+             │
+    ┌────────┴────────┬──────────────────┬────────────────────┐
+    │                 │                  │                    │
+    ▼                 ▼                  ▼                    ▼
+┌────────┐      ┌──────────┐      ┌──────────┐      ┌──────────┐
+│Module 4│      │Module 2  │      │Module 3  │      │Module 1  │
+│Controls│◄─────┤Charts    │◄─────┤WebSocket │◄─────┤Backend   │
+│        │      │          │      │Client    │      │Server    │
+└────────┘      └──────────┘      └──────────┘      └──────────┘
+  │ sends                             │ receives         │ emits
+  │ intervention                      │ vital_update     │ data
+  │ updates                           ▼                  │
+  └──────────────────────────────────►WebSocket◄─────────┘
+                                      Connection
+```
+
+**Integration Flow**:
+1. Module 5 creates the visual structure
+2. Module 1 streams data when requested
+3. Module 3 receives data and triggers events
+4. Module 2 updates charts with new data
+5. Module 4 sends user interventions back to Module 1
+
+---
+
+## 🛠️ Development Order & Testing Strategy
+
+### **Phase 1: Build Each Module Independently**
+
+#### Module 1 (Backend) - 4 hours
+```bash
+# Create and test server in isolation
+python frontend/server.py
+# Test with Socket.IO test client or Postman WebSocket tool
+```
+
+**Test Criteria**:
+- ✅ Server starts without errors
+- ✅ WebSocket connection accepts clients
+- ✅ Emits mock vital data at 1 Hz
+- ✅ Receives intervention updates
+
+---
+
+#### Module 5 (UI/UX) - 6 hours
+```bash
+# Open index.html directly in browser
+# No server needed for static testing
+```
+
+**Test Criteria**:
+- ✅ Responsive layout works on mobile/desktop
+- ✅ Glassmorphism effects render correctly
+- ✅ All sections visible and properly aligned
+- ✅ Hover animations work smoothly
+
+---
+
+#### Module 2 (Charts) - 6 hours
+```html
+<!-- Test with mock data in standalone HTML -->
+<script>
+  // Create charts with fake data
+  setInterval(() => {
+    updateChart(Math.random() * 100);
+  }, 1000);
+</script>
+```
+
+**Test Criteria**:
+- ✅ All 6 charts render without errors
+- ✅ Charts update smoothly at 1 Hz
+- ✅ Rolling window works (old data removed)
+- ✅ Tooltips and legends functional
+- ✅ No memory leaks after 1000+ updates
+
+---
+
+#### Module 3 (WebSocket Client) - 4 hours
+```javascript
+// Test connection with Module 1 server
+const socket = io('http://localhost:5000');
+socket.on('vital_update', (data) => {
+  console.log(data); // Verify data received
+});
+```
+
+**Test Criteria**:
+- ✅ Connects to server successfully
+- ✅ Receives data events
+- ✅ Handles disconnection gracefully
+- ✅ Reconnects automatically
+- ✅ Emits events to server
+
+---
+
+#### Module 4 (Controls) - 4 hours
+```javascript
+// Test slider logic independently
+slider.addEventListener('input', (e) => {
+  console.log('Drug value:', e.target.value);
+});
+```
+
+**Test Criteria**:
+- ✅ Sliders update displayed values
+- ✅ Debouncing prevents spam
+- ✅ Validation works (min/max)
+- ✅ Reset button clears all values
+- ✅ Visual feedback for active state
+
+---
+
+### **Phase 2: Module Integration** - 8 hours
+
+**Integration Steps**:
+
+1. **Step 1**: Integrate Module 5 (UI) + Module 2 (Charts)
+   - Embed Chart.js instances into HTML placeholders
+   - Test with mock data
+   - Verify layout doesn't break
+
+2. **Step 2**: Integrate Module 3 (WebSocket) + Module 1 (Backend)
+   - Connect frontend client to backend server
+   - Test bidirectional communication
+   - Verify data flow
+
+3. **Step 3**: Connect Module 2 (Charts) ← Module 3 (WebSocket)
+   - WebSocket listener updates chart data
+   - Test real-time graph updates
+   - Verify no lag or frame drops
+
+4. **Step 4**: Connect Module 4 (Controls) → Module 3 (WebSocket)
+   - Controls emit intervention updates
+   - Backend receives and applies to simulation
+   - Verify charts reflect intervention effects
+
+5. **Step 5**: Full System Integration
+   - All modules working together
+   - End-to-end testing
+   - Performance optimization
+
+---
+
+### **Phase 3: Polish & Advanced Features** - 8 hours
+
+- Patient profile form
+- Simulation speed control
+- Data export
+- Statistics calculations
+- Error handling
+- Mobile optimization
+- Cross-browser testing
+
+---
+
+## 📋 Module Checklists
+
+### ✅ Module 1: Backend Server Checklist
+- [ ] Flask app created with SocketIO
+- [ ] Route to serve index.html
+- [ ] Event handler: `connect`
+- [ ] Event handler: `disconnect`
+- [ ] Event handler: `start_simulation` (creates patient + generator)
+- [ ] Event handler: `update_interventions` (sends to generator)
+- [ ] Background thread for simulation loop
+- [ ] Data emission at configurable interval (default 1 Hz)
+- [ ] Error handling and logging
+- [ ] requirements.txt created
+
+### ✅ Module 2: Charts Checklist
+- [ ] Chart.js library included (CDN)
+- [ ] Blood Pressure chart (dual-line: SBP, DBP)
+- [ ] Heart Rate chart
+- [ ] MAP chart
+- [ ] Cardiac Output chart
+- [ ] Blood Volume chart
+- [ ] Urine Output chart
+- [ ] Rolling window function (keeps last 60 points)
+- [ ] Chart update function with smooth animations
+- [ ] Responsive resize handlers
+- [ ] Color-coded zones implemented
+- [ ] Gradient fills under lines
+
+### ✅ Module 3: WebSocket Client Checklist
+- [ ] Socket.IO client library included (CDN)
+- [ ] Connection initialization
+- [ ] `connect` event listener
+- [ ] `disconnect` event listener
+- [ ] `vital_update` event listener
+- [ ] `error` event listener
+- [ ] Emit `start_simulation` function
+- [ ] Emit `update_interventions` function
+- [ ] Emit `pause_simulation` function
+- [ ] Emit `reset_simulation` function
+- [ ] Connection status indicator in UI
+- [ ] Reconnection logic
+- [ ] Timeout handling
+
+### ✅ Module 4: Controls Checklist
+- [ ] Norepinephrine slider (0.0-1.0, step 0.1)
+- [ ] Dobutamine slider (0.0-1.0, step 0.1)
+- [ ] Nitroglycerin slider (0.0-1.0, step 0.1)
+- [ ] Fluid rate slider (0-1000 mL/min, step 50)
+- [ ] Value display labels (real-time update)
+- [ ] Debounce function (300ms)
+- [ ] Input validation
+- [ ] Build intervention object function
+- [ ] Send interventions via WebSocket
+- [ ] Reset all controls button
+- [ ] Visual feedback for active interventions (glow/pulse)
+- [ ] Disable controls when simulation not running
+
+### ✅ Module 5: UI/UX Checklist
+- [ ] HTML structure complete
+- [ ] Semantic HTML5 tags used
+- [ ] CSS variables for colors defined
+- [ ] Dark theme implemented
+- [ ] Glassmorphism card styles
+- [ ] Responsive grid layout (2-col → 1-col mobile)
+- [ ] Header with title and controls
+- [ ] Patient profile card
+- [ ] Charts grid container (6 chart divs)
+- [ ] Intervention panel container
+- [ ] Statistics summary container
+- [ ] Footer
+- [ ] Google Fonts loaded (Inter)
+- [ ] Button hover effects
+- [ ] Slider custom styling
+- [ ] Micro-animations (300ms transitions)
+- [ ] Mobile breakpoints (@media queries)
+- [ ] Cross-browser tested
+
+---
+
+## 🎯 Independent Testing Commands
+
+```bash
+# Module 1: Backend Server
+cd frontend
+python server.py
+# Open http://localhost:5000 in browser
+# Check browser console for WebSocket connection
+
+# Module 2: Charts (standalone)
+cd frontend/static/test
+# Create test_charts.html with mock data
+# Open in browser, verify smooth animations
+
+# Module 3: WebSocket Client (standalone)
+cd frontend/static/test
+# Create test_websocket.html
+# Connect to Module 1 server
+# Verify data reception in console
+
+# Module 4: Controls (standalone)
+cd frontend/static/test
+# Create test_controls.html
+# Test slider inputs and debouncing
+# Verify output in console
+
+# Module 5: UI/UX (standalone)
+cd frontend/templates
+# Open index.html directly in browser
+# Test responsive design (resize window)
+# Verify visual aesthetics
+```
+
+---
+
 ## 1. Understanding the Simulation Structure
 
 ### Current Simulation Architecture
